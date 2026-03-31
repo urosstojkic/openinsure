@@ -709,9 +709,9 @@ async def _query_real_performance(product_id: str, product_line: str) -> dict[st
                  COUNT(*) AS policies_in_force,
                  COALESCE(SUM(total_premium), 0) AS total_gwp
                FROM policies
-               WHERE product_id = ?
+               WHERE (product_id = ? OR line_of_business = ?)
                  AND status IN ('active', 'pending')""",
-            [product_id],
+            [product_id, product_line],
         )
         policies_in_force = int((pol_row or {}).get("policies_in_force", 0))
         total_gwp = float((pol_row or {}).get("total_gwp", 0))
@@ -729,8 +729,8 @@ async def _query_real_performance(product_id: str, product_line: str) -> dict[st
                  LEFT JOIN claim_reserves cr ON cr.claim_id = c.id
                  GROUP BY c.policy_id
                ) cr ON cr.policy_id = p.id
-               WHERE p.product_id = ?""",
-            [product_id],
+               WHERE p.product_id = ? OR p.line_of_business = ?""",
+            [product_id, product_line],
         )
         earned = float((loss_row or {}).get("earned", 0))
         incurred = float((loss_row or {}).get("incurred", 0))

@@ -3,6 +3,9 @@
 Computes KPIs from Azure SQL data for CEO, CUO, and operations views.
 """
 
+from __future__ import annotations
+
+from datetime import UTC, date, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter
@@ -14,8 +17,60 @@ from openinsure.infrastructure.factory import (
     get_policy_repository,
     get_submission_repository,
 )
+from openinsure.infrastructure.repository import fetch_all_pages
 
 router = APIRouter()
+
+
+# ---------------------------------------------------------------------------
+# Helpers — shared premium / processing-time logic
+# ---------------------------------------------------------------------------
+
+
+def _policy_premium(p: dict[str, Any]) -> float:
+    """Extract written premium from a policy dict."""
+    return float(p.get("written_premium") or p.get("premium") or p.get("total_premium") or 0)
+
+
+def _earned_premium(p: dict[str, Any], as_of: date) -> float:
+    """Compute the pro-rata earned portion of a policy's premium."""
+    prem = _policy_premium(p)
+    try:
+        eff = date.fromisoformat(str(p.get("effective_date", ""))[:10])
+        exp = date.fromisoformat(str(p.get("expiration_date", ""))[:10])
+        term_days = max((exp - eff).days, 1)
+        elapsed = min(max((as_of - eff).days, 0), term_days)
+        return prem * (elapsed / term_days)
+    except (ValueError, TypeError):
+        return prem
+
+
+def _parse_ts(val: Any) -> datetime | None:
+    """Parse a timestamp value from the database into a datetime."""
+    if val is None or val == "":
+        return None
+    if isinstance(val, datetime):
+        return val
+    try:
+        return datetime.fromisoformat(str(val).replace("Z", "+00:00"))
+    except (ValueError, TypeError):
+        return None
+
+
+def _avg_processing_hours(submissions: list[dict[str, Any]]) -> float:
+    """Compute AVG(triaged_at - received_at) in hours from submissions."""
+    hours: list[float] = []
+    for s in submissions:
+        t0 = _parse_ts(s.get("triaged_at") or s.get("received_at"))
+        t1_field = s.get("triaged_at") or s.get("updated_at")
+        t1 = _parse_ts(t1_field)
+        t0_field = s.get("received_at") or s.get("created_at")
+        t0 = _parse_ts(t0_field)
+        if t0 and t1 and t1 > t0:
+            diff_h = (t1 - t0).total_seconds() / 3600
+            if diff_h > 0:
+                hours.append(diff_h)
+    return round(sum(hours) / len(hours), 1) if hours else 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -58,6 +113,7 @@ class KPIMetrics(BaseModel):
     active_policies: int = 0
     open_claims: int = 0
     pending_escalations: int = 0
+    avg_processing_time_hours: float = 0.0
 
 
 class SummaryMetricsResponse(BaseModel):
@@ -223,13 +279,14 @@ async def get_summary_metrics() -> dict[str, Any]:
 async def get_pipeline_metrics() -> dict[str, Any]:
     """Submission pipeline funnel."""
     repo = get_submission_repository()
-    subs = await repo.list_all(limit=5000)
+    total_count = await repo.count()
+    subs = await repo.list_all(limit=10000)
     pipeline = {"received": 0, "triaging": 0, "underwriting": 0, "quoted": 0, "bound": 0, "declined": 0}
     for s in subs:
         st = s.get("status", "unknown")
         if st in pipeline:
             pipeline[st] += 1
-    return {"pipeline": pipeline, "total": len(subs)}
+    return {"pipeline": pipeline, "total": total_count}
 
 
 @router.get("/agents", response_model=AgentMetricsResponse)
@@ -461,7 +518,7 @@ async def get_executive_dashboard() -> dict[str, Any]:
         ],
         key=lambda x: x["exposure"],
         reverse=True,
-    )[:10]
+    )[:5]
 
     # --- Pipeline as array of {stage, count} ----------------------------------
     pipeline_array = [
