@@ -17,6 +17,7 @@ from openinsure.infrastructure.factory import (
     get_policy_repository,
     get_submission_repository,
 )
+from openinsure.infrastructure.repository import fetch_all_pages
 
 router = APIRouter()
 
