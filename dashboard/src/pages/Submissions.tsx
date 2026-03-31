@@ -125,10 +125,10 @@ const Submissions: React.FC = () => {
           <p className="text-xs text-slate-400">{r.company_name}</p>
         </div>
       ), sortable: true, sortValue: (r) => r.applicant_name },
-    { key: 'lob', header: 'LOB', render: (r) => lobLabels[r.lob] ?? r.lob, sortable: true, sortValue: (r) => r.lob, className: 'hidden md:table-cell' },
+    { key: 'lob', header: 'LOB', render: (r) => lobShortName(r.lob), sortable: true, sortValue: (r) => r.lob, className: 'hidden md:table-cell' },
     { key: 'status', header: 'Status', render: (r) => <StatusBadge label={r.status} variant={statusVariant[r.status] || 'gray'} /> },
     { key: 'risk', header: 'Risk Score', render: (r) => (
-        <span className={`font-mono text-sm ${r.risk_score >= 70 ? 'text-red-600 font-semibold' : r.risk_score >= 40 ? 'text-amber-600' : 'text-slate-600'}`}>
+        <span className={`font-mono text-sm ${r.risk_score >= 7 ? 'text-red-600 font-semibold' : r.risk_score >= 4 ? 'text-amber-600' : 'text-slate-600'}`}>
           {r.risk_score || '—'}
         </span>
       ), sortable: true, sortValue: (r) => r.risk_score, className: 'hidden lg:table-cell' },

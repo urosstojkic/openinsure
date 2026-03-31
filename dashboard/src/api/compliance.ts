@@ -1,17 +1,22 @@
 import client from './client';
-import type { AgentDecision, AgentName, DecisionType, OversightLevel, ComplianceSummary } from '../types';
+import type { AgentDecision, DecisionType, OversightLevel, ComplianceSummary } from '../types';
 import { mockDecisions, mockCompliance } from '../data/mock';
 
 const USE_MOCK = typeof window !== 'undefined' && localStorage.getItem('openinsure_mock') === 'true';
 
-const decisionTypeToAgent: Record<string, AgentName> = {
+const decisionTypeToAgent: Record<string, string> = {
   triage: 'triage_agent',
   underwriting: 'underwriting_agent',
   pricing: 'underwriting_agent',
   claims: 'claims_agent',
+  claims_assessment: 'claims_agent',
   compliance: 'compliance_agent',
+  compliance_audit: 'compliance_agent',
   fraud: 'fraud_agent',
   fraud_detection: 'fraud_agent',
+  policy_review: 'policy_agent',
+  orchestration: 'orchestrator',
+  renewal: 'renewal_agent',
 };
 
 function deriveOversight(d: Record<string, unknown>): OversightLevel {
@@ -33,8 +38,16 @@ function deriveOutcome(d: Record<string, unknown>): string {
   const summary = d.output_summary;
   if (!summary || typeof summary !== 'object') return '';
   const s = summary as Record<string, unknown>;
-  if (s.authority_decision) return String(s.authority_decision).replace(/_/g, ' ');
-  if (s.decision) return String(s.decision).replace(/_/g, ' ');
+  // Extract the most meaningful field from output_summary
+  const meaningfulKeys = ['recommendation', 'authority_decision', 'decision', 'action', 'status', 'result'];
+  for (const key of meaningfulKeys) {
+    if (s[key]) return String(s[key]).replace(/_/g, ' ');
+  }
+  // Fall back to a readable summary of key-value pairs
+  const entries = Object.entries(s).filter(([, v]) => v != null && typeof v !== 'object');
+  if (entries.length > 0) {
+    return entries.slice(0, 3).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(', ');
+  }
   return JSON.stringify(summary);
 }
 
@@ -49,7 +62,7 @@ export async function getDecisions(): Promise<AgentDecision[]> {
       const entityId = (d.entity_id as string) || '';
       return {
         id: d.id as string,
-        agent: (d.agent as AgentName) || decisionTypeToAgent[d.decision_type as string] || 'compliance_agent',
+        agent: ((d.agent as string) || decisionTypeToAgent[d.decision_type as string] || 'compliance_agent') as AgentDecision['agent'],
         decision_type: (d.decision_type as DecisionType) || ('triage' as DecisionType),
         confidence: (d.confidence as number) ?? 0,
         human_oversight: deriveOversight(d),

@@ -240,7 +240,7 @@ const SubmissionDetail: React.FC = () => {
             <StatusBadge label={sub.status} variant={statusVariant[sub.status]} />
           </div>
           <p className="mt-0.5 text-sm text-slate-500">
-            {sub.company_name} · {lobLabels[sub.lob]}
+            {sub.company_name} · {lobDisplayName(sub.lob)}
             {sub.submission_number && (
               <span className="ml-2 text-xs text-slate-400">ID: {sub.id}</span>
             )}
@@ -351,7 +351,7 @@ const SubmissionDetail: React.FC = () => {
               <div><dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Applicant</dt><dd className="mt-0.5 font-medium text-slate-800">{sub.applicant_name}</dd></div>
               <div><dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Company</dt><dd className="mt-0.5 font-medium text-slate-800">{sub.company_name}</dd></div>
               <div><dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Industry</dt><dd className="mt-0.5 font-medium text-slate-800">{sub.industry}</dd></div>
-              <div><dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Line of Business</dt><dd className="mt-0.5 font-medium text-slate-800">{lobLabels[sub.lob]}</dd></div>
+              <div><dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Line of Business</dt><dd className="mt-0.5 font-medium text-slate-800">{lobDisplayName(sub.lob)}</dd></div>
               <div><dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Annual Revenue</dt><dd className="mt-0.5 font-semibold text-slate-800">{money(sub.annual_revenue)}</dd></div>
               <div><dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Employee Count</dt><dd className="mt-0.5 font-medium text-slate-800">{sub.employee_count.toLocaleString()}</dd></div>
               <div><dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Requested Coverage</dt><dd className="mt-0.5 font-semibold text-slate-800">{money(sub.requested_coverage)}</dd></div>
