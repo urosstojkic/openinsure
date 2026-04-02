@@ -179,7 +179,7 @@ const ExecutiveDashboard: React.FC = () => {
       </div>
 
       {/* ── Row 1: KPI Cards ── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 sm:gap-4">
         <StatCard title="Gross Written Premium" value={money(kpis.gwp)} icon={<DollarSign size={18} />} trend={{ value: Math.round(kpis.growth_rate * 100), positive: kpis.growth_rate > 0 }} subtitle="Year to date" sparklineData={[40, 42, 44, 43, 46, 48, 50]} />
         <StatCard title="Net Written Premium" value={money(kpis.nwp)} icon={<DollarSign size={18} />} subtitle="After reinsurance" sparklineData={[35, 37, 38, 36, 39, 41, 42]} />
         <div className={`rounded-xl ${lossRatioRing(kpis.loss_ratio)}`}>
@@ -194,7 +194,7 @@ const ExecutiveDashboard: React.FC = () => {
       </div>
 
       {/* ── Row 2: Charts ── */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 md:gap-6">
         {/* Premium Trend */}
         <div className="rounded-xl border border-slate-200/60 bg-white p-5 shadow-[var(--shadow-xs)]">
           <h2 className="mb-1 text-sm font-semibold text-slate-800">Premium Trend</h2>

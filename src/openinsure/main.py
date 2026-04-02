@@ -133,12 +133,15 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
     # CORS middleware — environment-aware origin list (no wildcard)
-    allowed_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
-    if settings.debug:
-        allowed_origins.append("http://localhost:8000")
-    # In production, the dashboard URL would be set via OPENINSURE_CORS_ORIGINS env var
+    allowed_origins: list[str] = []
+    # In production, set OPENINSURE_CORS_ORIGINS to the dashboard URL (required)
     if hasattr(settings, "cors_origins") and settings.cors_origins:
         allowed_origins.extend(settings.cors_origins.split(","))
+    # Local development origins — only when no production origins are configured
+    if not allowed_origins or settings.debug:
+        allowed_origins.extend(["http://localhost:3000", "http://127.0.0.1:3000"])
+    if settings.debug:
+        allowed_origins.append("http://localhost:8000")
 
     app.add_middleware(
         CORSMiddleware,
